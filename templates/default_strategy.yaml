@@ -1,0 +1,37 @@
+# 默认策略模板
+rigor_level: detailed
+
+project_constraints:
+  module_name: ""
+  owner: ""
+  dependencies: []
+  input_files: ""
+  output_artifacts: ""
+  change_frequency: medium
+  tech_stack:
+    language: "Python 3.10+"
+    serialization: ""
+    ui_framework: ""
+    compiler_tool: ""
+  performance_requirements: []
+  memory_constraint: ""
+  reliability: []
+
+implicit_requirements: []
+
+# Progressive Disclosure Layer Configuration
+layers:
+  output_mode: "split"  # "split" | "legacy"
+  layer_config:
+    l1:
+      filename: "{module}-summary.md"
+      estimated_lines: 50
+      sections: ["overview", "architecture", "quality_score"]
+    l2:
+      filename: "{module}-module.md"
+      estimated_lines: 300
+      sections: ["metadata", "features_brief", "interfaces_brief", "datamodel_brief", "sequence_brief"]
+    l3:
+      filename: "{module}-spec.md"
+      estimated_lines: 800
+      sections: ["all_full"]

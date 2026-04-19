@@ -1,0 +1,251 @@
+# SDD渐进式披露框架安装配置文件
+# 版本: v1.0
+# 生成日期: 2026-04-19
+
+installation:
+  # 基本信息
+  version: "1.0"
+  timestamp: "2026-04-19T19:30:00Z"
+  framework_name: "SDD Progressive Disclosure Framework"
+  
+  # 目录配置
+  directories:
+    config_dir: ".config/opencode"
+    script_dir: "src"
+    example_dir: "examples"
+    template_dir: "templates"
+    test_dir: "tests"
+    tool_dir: "tools"
+    log_dir: "logs"
+    
+  # 文件映射（源文件 -> 目标文件）
+  file_mappings:
+    # 配置代理文件
+    "config/opencode/agents/sdd-analyzer.md": ".config/opencode/agents/sdd-analyzer.md"
+    
+    # 技能文件
+    "config/opencode/skill/acceptance/SKILL.md": ".config/opencode/skill/acceptance/SKILL.md"
+    "config/opencode/skill/datamodel/SKILL.md": ".config/opencode/skill/datamodel/SKILL.md"
+    "config/opencode/skill/interface-gen/SKILL.md": ".config/opencode/skill/interface-gen/SKILL.md"
+    "config/opencode/skill/spec-extract/SKILL.md": ".config/opencode/skill/spec-extract/SKILL.md"
+    
+    # 配置文件样本
+    "config/opencode/oh-my-openagent.json.sample": ".config/opencode/oh-my-openagent.json.sample"
+    
+    # 核心脚本文件
+    "src/sdd_loader.py": "src/sdd_loader.py"
+    "src/batch_processor.py": "src/batch_processor.py"
+    "src/analyze_sdd_structure.py": "src/analyze_sdd_structure.py"
+    
+    # 示例文件（7个输入文件示例）
+    "examples/design_doc.md": "examples/design_doc.md"
+    "examples/seq_diagram.puml": "examples/seq_diagram.puml"
+    "examples/device_params.proto": "examples/device_params.proto"
+    "examples/domain-knowledge.md": "examples/domain-knowledge.md"
+    "examples/guidelines-core.md": "examples/guidelines-core.md"
+    "examples/intermediate-contracts.yaml": "examples/intermediate-contracts.yaml"
+    "examples/strategy.yaml": "examples/strategy.yaml"
+    
+    # 模板文件
+    "templates/default_strategy.yaml": "templates/default_strategy.yaml"
+    "templates/security_strategy.yaml": "templates/security_strategy.yaml"
+    "templates/sdd_summary_template.md": "templates/sdd_summary_template.md"
+    "templates/sdd_module_template.md": "templates/sdd_module_template.md"
+    
+    # 测试文件
+    "tests/test_progressive_disclosure.py": "tests/test_progressive_disclosure.py"
+    
+    # 文档文件
+    "README.md": "README.md"
+    "INSTALLATION_GUIDE.md": "INSTALLATION_GUIDE.md"
+    "USER_GUIDE.md": "USER_GUIDE.md"
+    "DEVELOPER_GUIDE.md": "DEVELOPER_GUIDE.md"
+    
+    # 其他文件
+    "requirements.txt": "requirements.txt"
+    "requirements-dev.txt": "requirements-dev.txt"
+    "LICENSE": "LICENSE"
+    
+  # 依赖项配置
+  dependencies:
+    python_packages:
+      - "PyYAML>=6.0"
+      - "protobuf>=4.25.0"
+    
+    opencode_plugins:
+      - "oh-my-openagent@latest"
+    
+    # 可选依赖（注释掉，需要时启用）
+    # optional_packages:
+    #   - "pandas>=2.0.0"
+    #   - "matplotlib>=3.7.0"
+    #   - "jinja2>=3.1.0"
+  
+  # 配置更新规则
+  config_updates:
+    oh_my_openagent_json:
+      # 代理配置
+      agents:
+        sdd-analyzer:
+          model: "opencode/minimax-m2.5-free"
+          description: "SDD渐进式披露分析器代理，支持三层文档生成和批量处理"
+      
+      # 类别配置（确保与现有配置兼容）
+      categories:
+        unspecified-high:
+          model: "opencode/minimax-m2.5-free"
+        
+        # 其他类别保持默认
+        visual-engineering:
+          model: "opencode/minimax-m2.5-free"
+        ultrabrain:
+          model: "opencode/minimax-m2.5-free"
+        deep:
+          model: "opencode/minimax-m2.5-free"
+        artistry:
+          model: "opencode/minimax-m2.5-free"
+        quick:
+          model: "opencode/minimax-m2.5-free"
+        unspecified-low:
+          model: "opencode/minimax-m2.5-free"
+        writing:
+          model: "opencode/minimax-m2.5-free"
+  
+  # 验证测试配置
+  validation_tests:
+    # 基本功能验证
+    - name: "SDD加载器验证"
+      command: "python -c 'from sdd_loader import load_sdd_layer; print(\"SDD加载器导入成功\")'"
+      timeout: 30
+      required: true
+    
+    - name: "批量处理器验证"
+      command: "python -c 'from batch_processor import BatchProcessor; print(\"批量处理器导入成功\")'"
+      timeout: 30
+      required: true
+    
+    # 测试套件运行
+    - name: "渐进式披露测试"
+      command: "python -m pytest tests/test_progressive_disclosure.py -v --tb=short"
+      timeout: 120
+      required: false
+    
+    # 语法检查
+    - name: "Python语法检查"
+      command: "python -m py_compile src/sdd_loader.py src/batch_processor.py"
+      timeout: 30
+      required: true
+  
+  # 安装参数
+  installation_params:
+    # 环境要求
+    min_python_version: "3.10"
+    recommended_python_version: "3.11"
+    
+    # 磁盘空间要求（MB）
+    required_disk_space: 100
+    recommended_disk_space: 500
+    
+    # 内存要求（MB）
+    required_memory: 512
+    recommended_memory: 2048
+    
+    # 安装选项
+    backup_existing: true
+    create_backup: true
+    backup_suffix: ".backup"
+    
+    # 文件权限（Unix-like系统）
+    file_permissions:
+      config_files: "644"
+      script_files: "755"
+      directory_default: "755"
+    
+  # 错误处理配置
+  error_handling:
+    max_retries: 3
+    retry_delay: 5  # 秒
+    
+    # 可恢复错误
+    recoverable_errors:
+      - "Permission denied"
+      - "File not found"
+      - "Connection refused"
+      - "Timeout"
+    
+    # 致命错误（安装中止）
+    fatal_errors:
+      - "Python version too low"
+      - "Disk space insufficient"
+      - "OpenCode not installed"
+    
+    # 回滚配置
+    rollback:
+      enabled: true
+      keep_backups: true
+      backup_retention_days: 7
+  
+  # 日志配置
+  logging:
+    log_levels:
+      - "DEBUG"
+      - "INFO"
+      - "WARNING"
+      - "ERROR"
+      - "CRITICAL"
+    
+    log_files:
+      install_log: "sdd_install.log"
+      error_log: "sdd_error.log"
+      audit_log: "sdd_audit.log"
+    
+    # 日志轮转
+    log_rotation:
+      max_size_mb: 10
+      backup_count: 5
+  
+  # 性能配置
+  performance:
+    # 并行处理
+    parallelism:
+      file_copy_threads: 4
+      validation_threads: 2
+    
+    # 超时设置（秒）
+    timeouts:
+      file_copy: 300
+      dependency_install: 600
+      validation_test: 300
+      total_installation: 1800
+    
+    # 缓存设置
+    cache:
+      enabled: true
+      cache_dir: ".sdd_cache"
+      max_cache_size_mb: 1024
+
+# 安装后操作
+post_installation:
+  # 清理临时文件
+  cleanup:
+    remove_temp_files: true
+    remove_cache: false
+    
+  # 生成报告
+  generate_reports:
+    installation_report: true
+    system_report: true
+    validation_report: true
+    
+  # 下一步建议
+  next_steps:
+    - "阅读 README.md 了解框架概述"
+    - "查看 INSTALLATION_GUIDE.md 获取详细安装说明"
+    - "参考 USER_GUIDE.md 学习如何使用框架"
+    - "运行示例: python -c \"from sdd_loader import load_sdd_layer; print('开始使用SDD框架')\""
+    
+  # 支持信息
+  support:
+    documentation: "查看文档目录中的指南文件"
+    issues: "在项目仓库中报告问题"
+    community: "加入开发者社区获取支持"

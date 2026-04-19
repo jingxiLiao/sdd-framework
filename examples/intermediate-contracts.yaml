@@ -1,0 +1,160 @@
+# intermediate-contracts.yaml — SDD Pipeline 中间产物格式契约
+
+> 修改此文件影响所有子代理的输入输出，需走 change review。
+
+## 总则
+
+1. 每个中间产物都是 YAML 文件
+2. 每个产物必须有 `source_trace` 段（parsed_artifacts 除外）
+3. 子代理间只通过中间产物文件通信
+
+## schemas
+
+### parsed — parsed_artifacts.yaml
+
+```yaml
+file: parsed_artifacts.yaml
+producer: sdd-analyzer Step 1
+required_fields:
+  - source                    # 来源文件列表
+  - participants              # 时序图参与者
+  - messages                  # 时序图消息
+  - branches                  # 时序图分支
+  - unstructured_requirements # 非结构化需求
+validation: |
+  participants 非空 (>= 2)
+  messages 非空 (>= 1)
+  每条 message 有 from, to, label
+  message.from/to 引用有效的 participant id
+  branches.messages 引用存在于 messages[].seq
+```
+
+### strategy — strategy.yaml
+
+```yaml
+file: strategy.yaml
+producer: sdd-analyzer Step 1
+required_fields:
+  - rigor_level               # overview | standard | detailed
+  - implicit_requirements      # 隐含需求列表
+  - project_constraints        # 项目约束
+validation: |
+  rigor_level ∈ {overview, standard, detailed}
+  每个 IR 有 id, description, inferred_from, consumed_by
+  consumed_by 中的子代理名必须已知
+```
+
+### spec — spec_output.yaml
+
+```yaml
+file: spec_output.yaml
+producer: spec-extract
+required_fields:
+  - features                  # Feature 列表
+  - source_trace
+validation: |
+  features 非空 (>= 1)
+  每个 feature 有 name, input, output, source_trace
+  name 是合法 snake_case
+```
+
+### interface — interface_output.yaml
+
+```yaml
+file: interface_output.yaml
+producer: interface-gen
+required_fields:
+  - modules                   # Module 列表 (public + internal + implementation)
+  - exceptions                # Exception 列表
+  - data_types                # Data Type 列表 (enum + dataclass)
+  - source_trace
+validation: |
+  modules 非空 (至少 1 个 public)
+  exceptions 包含基类 (is_base: true)
+  每个 module 有 name, type, methods
+  每个 method 有 name, params, return_type
+  raises 引用的异常名 ∈ exceptions[].name
+```
+
+### datamodel — datamodel_output.yaml
+
+```yaml
+file: datamodel_output.yaml
+producer: datamodel
+required_fields:
+  - entities                  # Entity 列表 (message + enum)
+  - relationships             # Relationship 列表
+  - proto_mapping             # Proto → Entity 映射
+  - source_trace
+validation: |
+  entities 非空 (>= 1)
+  每个 entity(message) 有 fields 且非空
+  每个 entity(enum) 有 values 且非空
+  repeated field 都有对应 1:N relationship
+  proto_mapping.entity_to_proto 覆盖所有 entity
+```
+
+### acceptance — acceptance_output.yaml
+
+```yaml
+file: acceptance_output.yaml
+producer: acceptance
+required_fields:
+  - criteria                  # AC 列表
+  - source_trace
+optional_fields:
+  - nfr_criteria              # NFR 专用条目
+validation: |
+  criteria 非空 (>= 3)
+  每个 criterion 有 id, feature_ref, scenario, input, expected, priority
+  feature_ref ∈ spec_output.yaml features[].feature_id
+  priority ∈ {0, 1, 2}
+  scenario ∈ {happy_path, sad_path, boundary, nrf_*}
+```
+
+## SSOT 声明（Single Source of Truth）
+
+> 每种数据声明唯一的权威来源。下游产出只能**引用**权威源数据，禁止**改写**。
+> 权威源未覆盖的内容，必须标注 `source_note: "非 [权威源] 来源: 补充说明"`。
+
+```yaml
+ssot_declarations:
+  - data_type: "enum_values"
+    authority: "proto 文件"
+    rule: "下游产出中的枚举值必须逐字引用 proto 定义，禁止简化/截断/重命名；proto 未定义的枚举必须标注 source_note"
+
+  - data_type: "nfr_targets"
+    authority: "design_doc §7"
+    rule: "NFR target 值以 design_doc §7 为准；domain-knowledge §4 仅供参考，冲突时以 design_doc 为准"
+
+  - data_type: "feature_ids"
+    authority: "spec_output.yaml"
+    rule: "所有下游引用 feature 时使用 spec_output 的 feature_id；AC ID 前缀必须从 feature_id 派生（如 F7 → AC-F7.x）"
+
+  - data_type: "method_signatures"
+    authority: "spec_output.features + proto"
+    rule: "每个 feature 必须有对应的公共接口方法；方法签名优先从 proto 提取，proto 无定义时从 spec 补充"
+
+  - data_type: "branch_messages"
+    authority: "时序图 .puml 原文"
+    rule: "branches[].messages 必须非空，每个 branch 的 messages 必须引用存在于 messages[].seq 的序号"
+```
+
+## 跨产物一致性不变量
+
+```
+INV-1: spec.features[].name ∩ interface.modules[*].methods[].name ≠ ∅
+INV-2: interface.exceptions[].name ⊇ set(spec.constraints 中的 exception_ref)
+INV-3: datamodel.entities[].name ∩ interface.data_types[].name 有交集
+INV-4: acceptance.criteria[].feature_ref ⊆ spec.features[].feature_id
+INV-5: strategy.implicit_requirements[].consumed_by → 各产出中有消费证据
+INV-6: parsed.participants[].id → interface.modules[].name 有覆盖
+
+--- 以下为基于 SSOT 的回溯验证不变量 ---
+
+INV-7:  枚举值回溯 — interface.data_types[kind=enum].values ⊆ proto enum 定义（逐字一致）
+INV-8:  NFR 值回溯 — acceptance.nfr_criteria[].target ≡ design_doc §7 对应行
+INV-9:  AC ID 回溯 — acceptance.criteria[].id 前缀与 feature_ref 匹配（AC-F{x}.y 中 x == feature_ref 编号）
+INV-10: Feature→Method 回溯 — spec.features[].feature_id → interface.modules[type=public].methods[] 有覆盖
+INV-11: Branch 完整性 — parsed.branches[].messages 非空，且每个元素 ∈ messages[].seq
+```

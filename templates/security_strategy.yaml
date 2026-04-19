@@ -1,0 +1,92 @@
+# 安全相关模块策略模板
+rigor_level: detailed
+
+project_constraints:
+  module_name: ""
+  owner: ""
+  dependencies:
+    - cryptography
+    - python-jose[cryptography]
+    - passlib[bcrypt]
+  input_files: ""
+  output_artifacts: ""
+  change_frequency: low  # 安全模块变更频率较低
+  tech_stack:
+    language: "Python 3.10+"
+    serialization: "JWT (JSON Web Tokens)"
+    database: "PostgreSQL 14+ with row-level security"
+    encryption: "AES-256-GCM"
+    hashing: "Argon2id"
+    key_management: "HSM/KMS integration"
+  performance_requirements:
+    - "token validation < 10ms"
+    - "password hashing < 100ms (Argon2id)"
+    - "encryption/decryption < 5ms per 1KB"
+  memory_constraint: "secure memory handling for sensitive data"
+  reliability:
+    - "no single point of failure for authentication"
+    - "graceful degradation on crypto failures"
+    - "audit logging 100% coverage"
+
+implicit_requirements:
+  - id: IR-SEC-01
+    description: "All secrets (keys, passwords) must be stored in environment variables or secure vaults, never in code"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "SECRET_KEY loaded from environment"
+      - "No hardcoded passwords in code"
+  
+  - id: IR-SEC-02
+    description: "Password hashing using Argon2id with work factor configurable, not hardcoded"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "Argon2id usage in password hashing"
+      - "Configurable work factor"
+  
+  - id: IR-SEC-03
+    description: "JWT tokens must have short expiration (≤ 15min) with refresh token rotation"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "Short access token expiration"
+      - "Refresh token rotation logic"
+  
+  - id: IR-SEC-04
+    description: "All security-critical operations must be audited with immutable logs"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "Audit log for login/logout"
+      - "Audit log for permission changes"
+  
+  - id: IR-SEC-05
+    description: "Input validation with strict whitelist patterns, not blacklist"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "Whitelist validation patterns"
+      - "No SQL injection vulnerabilities"
+
+# Progressive Disclosure Layer Configuration
+layers:
+  output_mode: "split"
+  layer_config:
+    l1:
+      filename: "{module}-summary.md"
+      estimated_lines: 60  # 安全模块需要更多概述
+      sections: ["overview", "security_architecture", "compliance_summary"]
+    l2:
+      filename: "{module}-module.md"
+      estimated_lines: 350
+      sections: ["security_metadata", "authentication_flow", "authorization_model", "audit_logging"]
+    l3:
+      filename: "{module}-spec.md"
+      estimated_lines: 2000  # 安全模块需要更详细规格
+      sections: ["all_full"]

@@ -1,0 +1,118 @@
+@startuml param-table-workflow
+!theme plain
+skinparam backgroundColor #FEFECE
+skinparam handwritten false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "UI 层\n(操作员)" as UI
+participant "Concrete\nParamTableAPI" as API
+participant "ParamTable\nSearchEngine" as SE
+participant "ParamTable\nValidator" as V
+participant "Inheritance\nBuilder" as IB
+participant "Proto\nCompiler" as PC
+participant ".pb File\n(二进制)" as PB
+participant "_pb2.py\n(编译产物)" as PB2
+
+== 初始化阶段 ==
+
+UI -> PC : init(recompile=False)
+PC -> PB2 : protoc --python_out=...
+PB2 --> PC : MotorController_pb2.py ✓
+PC --> API : CompileResult(ok)
+
+alt 编译失败
+  PC --> API : CompileResult(fail_count>0)
+  API --> UI : 部分失败，继续运行（degraded mode）
+end
+
+== 加载参数表 ==
+
+UI -> API : load_table("MotorController")
+API -> PB2 : dynamic_import("MotorController_pb2")
+PB2 --> API : module
+API -> PB : read_bytes("MotorController.pb")
+PB --> API : raw bytes (45KB)
+API -> PB2 : msg = MotorController()
+API -> PB2 : msg.ParseFromString(raw)
+PB2 --> API : Message Object
+API -> SE : build_index(table_name, msg)
+SE -> IB : 展开所有字段
+IB -> IB : _collect_fields() 递归展开
+note right IB
+  展开约 1200+ 字段
+  (8轴 × 150字段/轴 + 基础配置)
+  最大嵌套深度: 6级
+end note
+IB --> SE : flat_fields
+SE --> API : SearchIndex built
+API --> UI : Message 引用
+
+== 搜索参数 ==
+
+UI -> API : search("max_speed", fuzzy=True)
+API -> SE : search("max_speed", ALL, fuzzy)
+SE -> SE : 精确: by_name["max_speed"] → 未命中
+SE -> SE : 模糊: SequenceMatcher 遍历 1200 项
+SE --> API : 8 个匹配结果:
+  - axes[0].max_speed (ratio=1.0)
+  - axes[1].max_speed (ratio=1.0)
+  - ...
+  - axes[7].max_speed (ratio=1.0)
+API --> UI : list[ParamMatch]
+
+== 修改参数 ==
+
+UI -> API : update("axes[0].max_speed", 5000.0)
+API -> V : validate_field(msg, path, 5000.0)
+V -> V : range check: 0 <= 5000.0 <= 10000 ✓
+V -> V : dependency check: axes[0].enabled=True ✓
+V --> API : violations=[]
+API -> API : _set_field_by_path(msg, "axes[0].max_speed", 5000.0)
+API -> SE : invalidate()  ← 索引失效
+API --> UI : UpdateResult(old=3000.0, new=5000.0)
+
+alt 校验失败（超范围）
+  V --> API : ❌ ["速度超出范围 [0, 10000]"]
+  API --> UI : 🔥 ValidationError(field_path, violations)
+end
+
+== 批量更新 ==
+
+UI -> API : batch_update({"axes[0].velocity_pid.kp": 2.5, "axes[0].velocity_pid.ki": 0.1})
+API -> API : deep_copy(snapshots)  ← 创建回滚快照
+API -> V : dry-run validate 全部字段
+V --> API : all passed
+API -> API : update("axes[0].velocity_pid.kp", 2.5)
+API -> API : update("axes[0].velocity_pid.ki", 0.1)
+API --> UI : list[UpdateResult] (2 items)
+
+opt 批量更新中有校验失败
+  V --> API : ❌ 某字段校验失败
+  API -> API : 从 snapshots 回滚
+  API --> UI : 🔥 ValidationError + 全部回滚
+end
+
+== 保存 ==
+
+UI -> API : save()
+API -> API : _dirty 集合中有哪些表？
+API -> API : msg.SerializeToString()
+API -> PB : write_bytes("MotorController.pb", serialized)
+PB --> API : done (45KB)
+API -> API : _dirty.clear()
+API --> UI : void
+
+== 差异比对 ==
+
+UI -> API : diff("MotorController", target_pb=Path("new_config.pb"))
+API -> PB : read_bytes("new_config.pb")
+PB --> API : target raw bytes
+API -> IB : build_chain(base_msg)
+IB --> API : base_fields
+API -> IB : build_chain(target_msg)
+IB --> API : target_fields
+API --> API : 逐路径对比
+API --> UI : DiffReport(added=0, removed=0, modified=3, unchanged=1197)
+
+@enduml

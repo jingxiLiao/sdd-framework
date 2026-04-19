@@ -1,0 +1,159 @@
+# strategy.yaml
+rigor_level: detailed
+project_constraints:
+  module_name: param_table_manager
+  owner: AI Code Gen Pipeline Test
+  dependencies:
+    - protobuf-python
+    - PySide6  # UI layer, out of scope
+    - sqlite3  # local cache
+  input_files: "param_tables/*.proto (~20 tables, max 3000 fields/table)"
+  output_artifacts: "Python modules under param_table/"
+  change_frequency: high
+  tech_stack:
+    language: Python 3.10+
+    serialization: Protocol Buffers (proto3)
+    ui_framework: PySide6 (Qt6)
+    compiler_tool: protoc
+  performance_requirements:
+    - "exact search < 1ms for 3000-field table"
+    - "fuzzy search < 50ms for 3000-field table"
+    - "load time < 500ms"
+    - "serialization < 100ms"
+  memory_constraint: "single table memory usage < 10MB"
+  reliability:
+    - "batch update rollback 100%"
+    - "circular inheritance detection 100%"
+
+implicit_requirements:
+  - id: IR-01
+    description: "Cache loaded tables in memory dict; load first checks cache"
+    inferred_from:
+      - design_doc.md §1 design constraint "缓存已加载的表避免重复 IO"
+      - seq_diagram.puml messages referencing caching behavior
+    consumed_by:
+      - interface-gen
+      - spec-extract
+    evidence_required:
+      - "_loaded_tables: dict[str, Message] attribute in implementation class"
+      - "load_table method checks cache before IO"
+  - id: IR-02
+    description: "Invalidate search index after each update/save; index rebuild < 1ms"
+    inferred_from:
+      - seq_diagram.puml message 'invalidate() ← 索引失效'
+      - performance requirement "精确搜索 < 1ms"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "invalidate() method in SearchEngine"
+      - "AC for index rebuild time"
+  - id: IR-03
+    description: "Deep copy snapshots before batch update; rollback on failure"
+    inferred_from:
+      - seq_diagram.puml message 'deep_copy(snapshots) ← 创建回滚快照'
+      - design constraint "批量更新支持原子性（全成功或全回滚）"
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "deep_copy usage in batch_update"
+      - "AC for rollback behavior"
+  - id: IR-04
+    description: "Dry-run validation before actual write; validate all fields first"
+    inferred_from:
+      - seq_diagram.puml message 'dry-run validate 全部字段'
+      - design constraint "写入前必须通过范围校验"
+    consumed_by:
+      - interface-gen
+    evidence_required:
+      - "dry-run validate method in Validator"
+      - "validation before write in update"
+  - id: IR-05
+    description: "Recursive field expansion for nested proto messages; MAX_INHERITANCE_DEPTH=10; visited set to prevent cycles"
+    inferred_from:
+      - device_params.proto repeated and nested messages (up to 6 levels)
+      - design constraint "参数表内部存在嵌套结构（最大嵌套深度 6 级）"
+      - domain-knowledge.md §3 implicit requirement #5
+    consumed_by:
+      - interface-gen
+      - datamodel
+    evidence_required:
+      - "MAX_INHERITANCE_DEPTH constant"
+      - "recursive _collect_fields method"
+      - "cycle detection in InheritanceBuilder"
+  - id: IR-06
+    description: "Pre-build 3 hash indexes (by_name, by_number, by_path) for fast search; prohibit O(n) linear scan"
+    inferred_from:
+      - performance requirement "精确搜索 < 1ms"
+      - design constraint "搜索性能要求"
+      - domain-knowledge.md §3 implicit requirement #6
+    consumed_by:
+      - interface-gen
+      - spec-extract
+    evidence_required:
+      - "three indexes in SearchEngine"
+      - "search methods using indexes"
+  - id: IR-07
+    description: "Validation engine supporting range/enum/dependency/custom 4 types of rules"
+    inferred_from:
+      - design_doc.md §3 exception ValidationError
+      - domain-knowledge.md §3 implicit requirement #7
+    consumed_by:
+      - interface-gen
+    evidence_required:
+      - "Validator class with four rule types"
+      - "ValidationError includes rule type"
+  - id: IR-08
+    description: "Circular inheritance detection using DFS + visited set; depth limit handling"
+    inferred_from:
+      - design_doc.md §3 exception CircularInheritanceError
+      - domain-knowledge.md §3 implicit requirement #8
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "DFS algorithm in InheritanceBuilder"
+      - "AC for cycle detection"
+  - id: IR-09
+    description: "Hot reload: reload_protos() monitors .proto changes → recompilation → atomic cache switch"
+    inferred_from:
+      - design constraint "必须支持热加载（运行时检测 .proto 变更并重新编译）"
+      - domain-knowledge.md §3 implicit requirement #9
+    consumed_by:
+      - interface-gen
+      - datamodel
+    evidence_required:
+      - "reload_protos method"
+      - "cache atomic switch mechanism"
+  - id: IR-10
+    description: "Dirty tracking: save() only serializes dirty tables; clear dirty set after save"
+    inferred_from:
+      - seq_diagram.puml messages about _dirty set
+      - design constraint "dirty tracking（只保存有修改的表）"
+      - domain-knowledge.md §3 implicit requirement #10
+    consumed_by:
+      - interface-gen
+      - acceptance
+    evidence_required:
+      - "_dirty: set[str] attribute"
+      - "save() checks dirty set"
+      - "clear after save"
+
+# Progressive Disclosure Layer Configuration (新增)
+layers:
+  output_mode: "split"  # "split" | "legacy" (默认: "legacy" 向后兼容)
+  layer_config:
+    l1:
+      filename: "{module}-summary.md"
+      estimated_lines: 50
+      sections: ["overview", "architecture", "quality_score"]
+    l2:
+      filename: "{module}-module.md"
+      estimated_lines: 300
+      sections: ["metadata", "features_brief", "interfaces_brief", "datamodel_brief", "sequence_brief"]
+    l3:
+      filename: "{module}-spec.md"
+      estimated_lines: 800
+      sections: ["all_full"]
+  default_mode: "legacy"  # 向后兼容默认值

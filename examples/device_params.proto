@@ -1,0 +1,254 @@
+// param_tables/device_params.proto
+// 上位机设备参数表定义
+// 版本：v1.0 | 最后更新：2026-04-17
+
+syntax = "proto3";
+
+package device_control;
+
+// ============================================================
+// 基础设备参数（所有设备的共同祖先）
+// ============================================================
+message BaseDeviceParams {
+  // 设备基本信息
+  string device_name = 1;            // 设备名称，最大 64 字符
+  int32 firmware_version = 2;        // 固件版本号
+  
+  // 网络配置（嵌套消息）
+  NetworkConfig network_config = 10;
+  
+  // 安全配置（交叉引用）
+  SafetyConfig safety = 11;
+}
+
+// ============================================================
+// 网络配置（嵌套于 BaseDeviceParams 中）
+// ============================================================
+message NetworkConfig {
+  string ip_address = 1;             // IPv4 地址
+  uint32 port = 2;                   // 端口号 1-65535
+  uint32 timeout_ms = 3;             // 连接超时 (ms)，默认 5000
+  bool keep_alive = 4;               // 是否开启心跳保活
+  uint32 keepalive_interval_s = 5;   // 心跳间隔 (秒)
+}
+
+// ============================================================
+// PID 参数（嵌套于 AxisParams 中，展示 3 级深度嵌套）
+// ============================================================
+message PIDParams {
+  float kp = 1;                      // 比例增益，范围 [0, 1000]
+  float ki = 2;                      // 积分增益，范围 [0, 100]
+  float kd = 3;                      // 微分增益，范围 [0, 100]
+  float output_limit = 4;            // 输出限幅，范围 [-100, 100]
+  float integral_limit = 5;          // 积分限幅，范围 [0, 1000]
+}
+
+// ============================================================
+// 限位开关配置（嵌套于 AxisParams 中）
+// ============================================================
+message LimitSwitchConfig {
+  bool positive_enabled = 1;         // 正向限位使能
+  bool negative_enabled = 2;         // 负向限位使能
+  uint32 positive_offset = 3;        // 正向偏移量 (编码器脉冲)
+  uint32 negative_offset = 4;        // 负向偏移量
+  TriggerMode trigger_mode = 5;      // 触发模式
+}
+
+enum TriggerMode {
+  TRIGGER_IMMEDIATE = 0;             // 立即触发停止
+  TRIGGER_DECELERATE = 1;            // 减速后停止
+  TRIGGER_CUSTOM = 2;                // 执行自定义回调
+}
+
+// ============================================================
+// 单轴参数（repeated 嵌套于 MotorController 中）
+// 这是参数最多的消息类型，一个 8 轴控制器就有 8 份
+// ============================================================
+message AxisParams {
+  uint32 axis_id = 1;                // 轴编号，0-based
+  
+  // 基本运动参数
+  bool enabled = 10;                 // 轴使能
+  float max_speed = 11;              // 最大速度 (°/s)，范围 [0, 10000]
+  float max_acceleration = 12;       // 最大加速度 (°/s²)，范围 [0, 50000]
+  float max_deceleration = 13;       // 最大减速度 (°/s²)
+  float max_jerk = 14;               // 最大加加速度
+  
+  // 力矩参数
+  float max_torque = 20;             // 最大力矩 (Nm)，范围 [0, 500]
+  float peak_torque = 21;            // 峰值力矩 (Nm)，持续 < 3s
+  float continuous_torque = 22;      // 持续力矩 (Nm)
+  float torque_margin = 23;          // 力矩余量百分比 [0, 100]
+  
+  // PID 控制（嵌套深度 +1）
+  PIDParams velocity_pid = 30;       // 速度环 PID
+  PIDParams position_pid = 31;       // 位置环 PID
+  PIDParams current_pid = 32;        // 电流环 PID
+  
+  // 限位（嵌套深度 +1）
+  LimitSwitchConfig limits = 40;     // 软限位配置
+  LimitSwitchConfig home_position = 41; // 原点位置配置
+  
+  // 高级参数
+  repeated CompensationTable comp_table = 50;  // 补偿表（重复嵌套！）
+  BacklashCompensation backlash = 51;          // 反向间隙补偿
+  ThermalModel thermal = 52;                   // 热模型参数
+}
+
+// ============================================================
+// 补偿表（repeated 嵌套于 AxisParams，展示 repeated+嵌套组合）
+// ============================================================
+message CompensationTable {
+  uint32 index = 1;                  // 索引
+  float input_value = 2;             // 输入值
+  float compensated_value = 3;       // 补偿后的值
+  string description = 4;            // 备注
+}
+
+// ============================================================
+// 反向间隙补偿（嵌套于 AxisParams）
+// ============================================================
+message BacklashCompensation {
+  float value = 1;                   // 间隙大小 (脉冲数)
+  Direction direction = 2;           // 适用方向
+  float hysteresis = 3;              // 迟滞宽度
+  bool adaptive = 4;                 // 自适应模式
+}
+
+enum Direction {
+  DIR_POSITIVE = 0;
+  DIR_NEGATIVE = 1;
+  DIR_BIDIRECTIONAL = 2;
+}
+
+// ============================================================
+// 热模型（嵌套于 AxisParams，最深层嵌套：5 级）
+// ============================================================
+message ThermalModel {
+  float thermal_constant = 1;        // 时间常数 (s)
+  float max_temp_celsius = 2;        // 最高温度 (°C)
+  float warning_temp_celsius = 3;    // 预警温度 (°C)
+  float cooling_coefficient = 4;     // 散热系数
+  repeated ThermalZone zones = 5;    // 分区热模型（再次 repeated！）
+}
+
+message ThermalZone {
+  string zone_name = 1;
+  float temp_threshold = 2;
+  DeratingCurve derating = 3;        // 降额曲线（6 级嵌套！）
+}
+
+message DeratingCurve {
+  repeated Point points = 1;
+}
+
+message Point {
+  float temperature = 1;
+  float ratio = 2;                   // 降额比例 [0, 1]
+}
+
+// ============================================================
+// 电机控制器（继承 BaseDeviceParams，包含 repeated 嵌套）
+// ============================================================
+message MotorController {
+  // "继承"：将基类作为第一个字段（composition 模式模拟继承）
+  BaseDeviceParams base = 1;
+  
+  // 电机控制特有字段
+  int32 axis_count = 2;              // 轴数量，1-64
+  ControlMode default_mode = 3;      // 默认控制模式
+  bool homing_required = 4;          // 是否需要回原点
+  uint32 comm_cycle_us = 5;          // 通信周期 (μs)，典型值 1000
+  
+  // 各轴参数 —— 字段数爆炸的核心
+  // 一个 8 轴控制器 × 每个 AxisParams ~30 个字段 = 240+ 字段
+  repeated AxisParams axes = 10;
+  
+  // 全局联动参数
+  GlobalInterlock interlock = 11;    // 联锁逻辑
+  repeated KinematicChain chains = 12; // 运动学链（轴间耦合）
+}
+
+enum ControlMode {
+  MODE_POSITION = 0;                 // 位置模式
+  MODE_VELOCITY = 1;                 // 速度模式
+  MODE_TORQUE = 2;                   // 力矩模式
+  MODE_HOMING = 3;                   // 回零模式
+}
+
+// ============================================================
+// 全局联锁
+// ============================================================
+message GlobalInterlock {
+  bool enabled = 1;
+  repeated InterlockCondition conditions = 5;
+  InterlockAction action = 6;
+}
+
+message InterlockCondition {
+  string source_axis = 1;            // 如 "axes[2]"
+  string source_field = 2;           // 如 "max_speed"
+  ComparisonOp op = 3;
+  float threshold = 4;
+}
+
+enum ComparisonOp {
+  OP_GT = 0;                         // 大于
+  OP_LT = 1;                         // 小于
+  OP_EQ = 2;                         // 等于
+  OP_OUTSIDE_RANGE = 3;              // 超出范围
+}
+
+enum InterlockAction {
+  ACTION_STOP_ALL = 0;               // 全停
+  ACTION_STOP_AXIS = 1;              // 单轴停止
+  ACTION_WARNING = 2;                // 仅警告
+  ACTION_LIMIT_SPEED = 3;            // 限速
+}
+
+// ============================================================
+// 运动学链（轴间耦合关系）
+// ============================================================
+message KinematicChain {
+  string name = 1;
+  repeated uint32 coupled_axes = 2;  // 耦合的轴 ID 列表
+  CouplingType coupling_type = 3;
+  float ratio = 4;                   // 耦合比
+  float offset = 5;                  // 偏移量
+}
+
+enum CouplingType {
+  COUPLE_GEAR = 0;                   // 齿轮耦合
+  COUPLE_BELT = 1;                   // 同步带耦合
+  COUPLE_DIRECT = 2;                 // 直接耦合
+  COUPLE_VIRTUAL = 3;                // 虚拟轴耦合
+}
+
+// ============================================================
+// 安全配置
+// ============================================================
+message SafetyConfig {
+  bool emergency_stop_enabled = 1;
+  EStopConfig estop_config = 2;
+  repeated TorqueLimitProfile torque_limits = 3;
+  CollisionParameters collision = 4;
+}
+
+message EStopConfig {
+  uint32 response_time_ms = 1;       // 响应时间 (ms)，< 10
+  uint32 deceleration_rate = 2;      // 急停减速率
+  bool require_reset = 3;            // 是否需手动复位
+}
+
+message TorqueLimitProfile {
+  string profile_name = 1;
+  float normal_limit = 2;
+  float peak_limit = 3;
+  float duration_s = 4;              // 峰值持续时间
+}
+
+message CollisionParameters {
+  bool detection_enabled = 1;
+  float sensitivity = 2;             // 灵敏度 [0, 1]
+  float recovery_timeout_s = 3;      // 恢复超时
+}
