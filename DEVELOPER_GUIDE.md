@@ -137,7 +137,7 @@ mkdir -p .config/opencode/skill/custom-skill
 为SDD文档添加自定义分析功能。
 
 ## 输入
-- design_doc.md: 设计文档
+- design_doc.md: 规范说明文档
 - 其他相关输入文件
 
 ## 输出
@@ -170,7 +170,7 @@ import pandas as pd
 from pathlib import Path
 
 def analyze_design(design_doc_path: str) -> dict:
-    """分析设计文档并生成报告"""
+    """分析规范说明文档并生成报告"""
     with open(design_doc_path, 'r', encoding='utf-8') as f:
         content = f.read()
     
@@ -225,7 +225,7 @@ templates/
 
 #### 变量替换
 ```markdown
-# {{ module_name }} - 软件设计文档
+# {{ module_name }} - 规范驱动开发文档
 
 **版本**: {{ version }}
 **生成日期**: {{ generation_date }}
@@ -574,10 +574,10 @@ strategy:
 
 @pytest.fixture
 def sample_design_doc(tmp_path):
-    """创建示例设计文档"""
+    """创建示例规范说明文档"""
     doc_path = tmp_path / "design_doc.md"
     doc_content = """
-# 测试设计文档
+# 测试规范说明文档
 
 ## 元信息
 | 字段 | 值 |

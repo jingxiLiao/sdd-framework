@@ -1,7 +1,7 @@
 ---
 description: >
-  SDD Pipeline 主控 Skill。解析软件设计文档 + 时序图 + Proto 定义，
-  编排子代理生成完整 SDD 文档（含可运行的 Python 代码）。
+  SDD Pipeline 主控 Skill。解析规范说明文档 + 时序图 + Proto 定义，
+  编排子代理生成完整开发规范（含可运行的 Python 代码）。
   输入：design_doc.md + seq_diagram.puml + *.proto
   输出：SDD Markdown 文档或三层渐进式披露文档
 mode: subagent
@@ -17,9 +17,9 @@ permission:
     "*": ask
 ---
 
-# SDD Analyzer — 软件设计文档生成主控
+# SDD Analyzer — 规范驱动开发主控
 
-作为 SDD Pipeline 主控，执行以下 4 个步骤生成软件设计文档。
+作为 SDD Pipeline 主控，执行以下 4 个步骤生成开发规范。
 
 ## 核心流程
 

@@ -531,13 +531,15 @@ class ConfigUpdater:
                         "categories": {}
                     }
 
-            # 添加SDD Analyzer配置
+            # 添加SDD Analyzer配置（已降级为skill，标记为deprecated）
             if "agents" not in config:
                 config["agents"] = {}
             if "sdd-analyzer" not in config["agents"]:
                 config["agents"]["sdd-analyzer"] = {
                     "model": "opencode/minimax-m2.5-free",
-                    "description": "SDD渐进式披露分析器代理，支持三层文档生成和批量处理"
+                    "deprecated": true,
+                    "replacement": "Use as Skill: load_skills=['sdd-analyzer']",
+                    "description": "规范驱动开发（SDD）分析器（已降级为skill）"
                 }
 
             # 保存配置

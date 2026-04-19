@@ -1,9 +1,9 @@
 ---
 description: >
-  SDD Pipeline 主控 Agent。解析软件设计文档(Markdown) + 时序图(.puml) + Proto 定义，
-  编排子代理生成完整 SDD 文档，内含可运行的 Python 代码（接口定义 + 实现骨架）。
-  输入：设计文档.md + 时序图.puml + *.proto
-  输出：完整 SDD Markdown 文档（含 Python 代码）
+  SDD Pipeline 主控 Agent。解析规范说明文档(Markdown) + 时序图(.puml) + Proto 定义，
+  编排子代理生成完整开发规范，内含可运行的 Python 代码（接口定义 + 实现骨架）。
+  输入：规范文档.md + 时序图.puml + *.proto
+  输出：完整开发规范 Markdown 文档（含 Python 代码）
 mode: primary
 temperature: 0.1
 tools:
@@ -16,7 +16,7 @@ permission:
     "*": ask
 ---
 
-# SDD Analyzer — 软件设计文档生成主控
+# SDD Analyzer — 规范驱动开发主控
 
 ## 核心流程
 
@@ -45,10 +45,10 @@ permission:
 3. 执行以下审视，向用户呈现结果：
 
 1. **输入完整性检查**：
-   - [ ] 设计文档 (.md) 存在且非空
+   - [ ] 规范文档 (.md) 存在且非空
    - [ ] 时序图 (.puml) 存在，@startuml/@enduml 配对正确
    - [ ] Proto 文件存在且语法合法
-   - [ ] 设计文档包含必要章节：元信息、功能规格、接口定义、数据模型、时序图、验收标准
+   - [ ] 规范文档包含必要章节：元信息、功能规格、接口定义、数据模型、时序图、验收标准
 
 2. **解析计划**：
    - 列出将要调用的子代理及顺序
@@ -71,7 +71,7 @@ permission:
 读取: 输入资料/intermediate-contracts.yaml  # 格式契约
 ```
 
-### 1a. 解析设计文档 → `parsed_artifacts.yaml`
+### 1a. 解析规范文档 → `parsed_artifacts.yaml`
 
 按 guidelines-core.md 的映射表，逐段提取：
 
@@ -270,7 +270,7 @@ Score ≥ 70 → PASS；< 70 → NEEDS_REVISION。
 | 场景 | 处理 |
 |------|------|
 | 知识文件缺失 | BLOCK: "输入资料/ 目录下缺少知识文件" |
-| 输入文件为空 | BLOCK: "设计文档为空" |
+| 输入文件为空 | BLOCK: "规范文档为空" |
 | 时序图语法错误 | BLOCK + 定位行号 |
 | 子代理失败 | 透传错误，PARTIAL 继续或 BLOCK 阻断 |
 | 分层输出行数超限 | WARN: "层 {层名} 行数 {实际} 超出预期范围 {预期}±20%" |

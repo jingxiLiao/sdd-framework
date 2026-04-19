@@ -1,7 +1,7 @@
 # SDD渐进式披露框架
 
 ## 项目简介
-SDD渐进式披露框架是一个基于OhMyOpenAgent的自动化软件设计文档生成框架。它支持从软件说明文档和时序图生成标准化的软件设计文档（SDD），并提供了三层渐进式披露功能，满足不同场景下的文档需求。
+SDD渐进式披露框架是一个基于OhMyOpenAgent的规范驱动开发（Specification-Driven Development）框架。它支持从规范说明文档和时序图生成标准化的开发规范（SDD），并提供了三层渐进式披露功能，满足不同场景下的规范需求。
 
 ### 核心特性
 - **三层渐进式披露**: 支持L1执行摘要（~50行）、L2模块设计（~300行）、L3完整规格（600-1200行）三个层级的文档生成
@@ -50,7 +50,7 @@ sdd-framework-v1.0/
 ├── requirements.txt             # Python依赖
 ├── LICENSE                      # MIT许可证
 ├── examples/                    # 示例文件
-│   ├── design_doc.md            # 设计文档示例
+│   ├── design_doc.md            # 规范说明文档示例
 │   ├── seq_diagram.puml         # 时序图示例
 │   ├── device_params.proto      # Proto文件示例
 │   ├── domain-knowledge.md      # 领域知识示例
@@ -121,4 +121,4 @@ sdd-framework-v1.0/
 
 ---
 
-**开始使用**: 请参阅[安装指南](INSTALLATION_GUIDE.md)获取详细安装说明，或查看[用户指南](USER_GUIDE.md)了解如何使用本框架生成SDD文档。
+**开始使用**: 请参阅[安装指南](INSTALLATION_GUIDE.md)获取详细安装说明，或查看[用户指南](USER_GUIDE.md)了解如何使用本框架进行规范驱动开发。
