@@ -3,6 +3,8 @@
   "agents": {
     "sdd-analyzer": {
       "model": "opencode/minimax-m2.5-free",
+      "deprecated": true,
+      "replacement": "Use as Skill: load_skills=['sdd-analyzer']",
       "description": "SDD渐进式披露分析器代理，支持三层文档生成和批量处理"
     }
   },
