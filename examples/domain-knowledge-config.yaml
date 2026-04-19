@@ -1,0 +1,45 @@
+domain_knowledge_config:
+  # 1. 技术栈约束（补充自动提取的不足）
+  technology_stack:
+    languages:
+      - name: "Python"
+        version: "3.10+"
+        required_features: ["asyncio", "dataclasses"]
+    
+    frameworks:
+      - name: "FastAPI"
+        version: "0.100+"
+      - name: "Pydantic"
+        version: "2.5.0+"
+    
+    databases:
+      - name: "PostgreSQL"
+        version: "14+"
+  
+  # 2. 架构模式（用户指定）
+  architecture_patterns:
+    - name: "Repository Pattern"
+      description: "用于数据访问的抽象层"
+    
+    - name: "Strategy Pattern"
+      description: "用于验证规则的可插拔实现"
+  
+  # 3. 隐含需求（用户定义）
+  implicit_requirements:
+    - trigger: "缓存返回路径"
+      requirement: "_loaded_tables: dict[str, Message]"
+      consumers: ["interface-gen"]
+    
+    - trigger: "时序图有 invalidate()"
+      requirement: "每次 update/save 后自动调用索引重建"
+      consumers: ["interface-gen", "acceptance"]
+  
+  # 4. 常量定义（补充）
+  constants:
+    - name: "MAX_INHERITANCE_DEPTH"
+      value: 10
+      description: "proto继承链最大深度"
+    
+    - name: "SEARCH_TIMEOUT_MS"
+      value: 5000
+      description: "搜索操作超时时间"
