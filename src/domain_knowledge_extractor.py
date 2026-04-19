@@ -424,3 +424,151 @@ class DomainKnowledgeExtractor:
         count_items(structure)
         
         return summary
+    
+    def extract_constants(self) -> List[Dict[str, Any]]:
+        """
+        提取常量定义
+        
+        扫描项目中的所有Python文件（排除测试文件），查找常量定义模式：
+        CONST_NAME = value
+        
+        Returns:
+            常量列表，每个元素包含：
+            - name: 常量名称
+            - value: 常量值
+            - file: 文件相对路径
+            - line: 行号
+        """
+        constants = []
+        
+        # 定义要排除的目录和文件模式
+        exclude_dirs = {"__pycache__", ".pytest_cache", "node_modules", ".venv", "venv", "env", ".env"}
+        exclude_file_patterns = ["test_", "_test.py", "conftest.py"]
+        
+        # 递归扫描Python文件
+        for python_file in self.project_root.rglob("*.py"):
+            # 跳过排除的目录
+            if any(exclude_dir in python_file.parts for exclude_dir in exclude_dirs):
+                continue
+            
+            # 跳过测试文件
+            file_name = python_file.name
+            if any(pattern in file_name for pattern in exclude_file_patterns):
+                continue
+            
+            # 跳过tests目录下的文件
+            if "tests" in python_file.parts:
+                continue
+            
+            # 读取文件内容
+            try:
+                content = python_file.read_text(encoding="utf-8")
+                lines = content.splitlines()
+                
+                # 扫描每一行，查找常量定义
+                for line_num, line in enumerate(lines, start=1):
+                    line = line.strip()
+                    
+                    # 跳过空行和注释
+                    if not line or line.startswith("#"):
+                        continue
+                    
+                    # 查找常量定义模式：全大写字母、下划线、数字，后面跟着等号
+                    # 模式：CONST_NAME = value
+                    match = re.match(r'^([A-Z][A-Z0-9_]*)\s*=\s*(.+)$', line)
+                    if match:
+                        const_name = match.group(1)
+                        const_value = match.group(2).strip()
+                        
+                        # 跳过类定义中的常量（它们会在类内部）
+                        # 检查前面几行是否有class关键字
+                        is_in_class = False
+                        for i in range(max(0, line_num - 5), line_num - 1):
+                            if i < len(lines) and "class " in lines[i]:
+                                is_in_class = True
+                                break
+                        
+                        # 如果是类内部的常量，我们仍然提取，但标记为类属性
+                        if is_in_class:
+                            # 检查是否是类属性（缩进级别）
+                            if line.startswith("    "):  # 4个空格缩进
+                                continue  # 跳过类方法内部的赋值
+                        
+                        # 清理值（移除行尾注释）
+                        if "#" in const_value:
+                            const_value = const_value.split("#")[0].strip()
+                        
+                        # 添加到常量列表
+                        constants.append({
+                            "name": const_name,
+                            "value": const_value,
+                            "file": str(python_file.relative_to(self.project_root)),
+                            "line": line_num
+                        })
+                        
+            except (UnicodeDecodeError, PermissionError, OSError) as e:
+                print(f"警告：无法读取文件 {python_file}: {e}")
+                continue
+        
+        return constants
+    
+    def extract_architecture_patterns(self) -> List[Dict[str, Any]]:
+        """
+        提取架构模式
+        
+        从代码中推断架构模式，检查src目录是否包含分层架构：
+        controllers, services, repositories, models, dtos等
+        
+        Returns:
+            架构模式列表，每个元素包含：
+            - name: 模式名称
+            - description: 模式描述
+            - layers: 检测到的层列表
+        """
+        patterns = []
+        
+        # 检查src目录是否存在
+        src_dir = self.project_root / "src"
+        if not src_dir.exists() or not src_dir.is_dir():
+            return patterns
+        
+        # 扫描src目录下的子目录
+        src_subdirs = []
+        try:
+            for item in src_dir.iterdir():
+                if item.is_dir():
+                    src_subdirs.append(item.name.lower())
+        except (PermissionError, OSError) as e:
+            print(f"警告：无法扫描src目录: {e}")
+            return patterns
+        
+        # 定义分层架构的典型层
+        layered_architecture_layers = {
+            "controllers": ["controller", "controllers", "api", "web", "rest"],
+            "services": ["service", "services", "business", "logic", "usecase"],
+            "repositories": ["repository", "repositories", "dao", "data", "persistence"],
+            "models": ["model", "models", "entity", "entities", "domain"],
+            "dtos": ["dto", "dtos", "transfer", "response", "request"]
+        }
+        
+        # 检测分层架构
+        detected_layers = []
+        for layer_name, keywords in layered_architecture_layers.items():
+            for subdir in src_subdirs:
+                if any(keyword in subdir for keyword in keywords):
+                    detected_layers.append(layer_name)
+                    break
+        
+        # 如果检测到至少3个不同的层，则认为存在分层架构
+        if len(detected_layers) >= 3:
+            patterns.append({
+                "name": "Layered Architecture",
+                "description": f"检测到分层架构，包含以下层: {', '.join(detected_layers)}。"
+                               f"这种架构将系统分为不同的关注层，每层有明确的职责。",
+                "layers": detected_layers
+            })
+        
+        # 检查是否有其他架构模式
+        # 这里可以添加更多架构模式的检测逻辑
+        
+        return patterns
