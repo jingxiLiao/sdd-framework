@@ -14,8 +14,8 @@ from pathlib import Path
 import sys
 import os
 
-# 添加sdd_loader到路径
-sys.path.insert(0, str(Path(__file__).parent))
+# 添加src到路径
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from sdd_loader import load_sdd_layer, list_available_layers, Layer
 
