@@ -33,6 +33,35 @@ permission:
   └─ [Step 4] 生成 SDD ──→ 最终文档
 ```
 
+## V2 优化：Index-first + On-demand
+
+**新流程（推荐）：**
+
+1. **检查 sdd-config.yaml**：如果存在，使用配置的文件路径
+2. **生成/加载 sdd-index.yaml**：创建索引文件
+3. **brainstorming/writing-plans 阶段**：
+   - 先加载 sdd-index.yaml 了解整体结构
+   - 需要更多上下文时，使用 sdd-grep 按需加载
+
+```bash
+# 生成 sdd-index
+python -m sdd_index_generator
+
+# 按需 grep
+python -m sdd_grep "缓存"
+python -m sdd_grep "搜索性能"
+```
+
+**sdd-config.yaml优先级：**
+- 存在时：使用配置的文件路径
+- 不存在时：使用默认路径
+
+**sdd-index.yaml：**
+- 如果存在：优先使用 index 了解结构
+- 不存在时：按需生成
+
+---
+
 ## Step 0: 规划审视
 
 **必须首先执行：**

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SDD渐进式披露框架安装脚本
+SDD渐进式披露框架安装脚本 v2.0
 
 功能：
 1. 一键安装SDD框架到用户项目
@@ -8,6 +8,7 @@ SDD渐进式披露框架安装脚本
 3. 智能配置文件更新
 4. 完整的错误处理和回滚机制
 5. 安装验证和报告生成
+6. V2新增：Token优化、灵活路径、按需grep
 
 用法：
     python install.py /path/to/project [options]
@@ -41,7 +42,7 @@ MIN_PYTHON_VERSION = (3, 10)
 
 # 安装配置
 INSTALL_CONFIG = {
-    "version": "1.0",
+    "version": "2.0",
     "directories": {
         "config_dir": ".config/opencode",
         "agents_dir": ".config/opencode/agents",
@@ -59,10 +60,16 @@ INSTALL_CONFIG = {
         "config/opencode/skill/datamodel/SKILL.md": ".config/opencode/skill/datamodel/SKILL.md",
         "config/opencode/skill/interface-gen/SKILL.md": ".config/opencode/skill/interface-gen/SKILL.md",
         "config/opencode/skill/spec-extract/SKILL.md": ".config/opencode/skill/spec-extract/SKILL.md",
+        # V2 新增技能
+        "config/opencode/skill/sdd-helper/SKILL.md": ".config/opencode/skill/sdd-helper/SKILL.md",
+        "config/opencode/skill/sdd-analyzer/SKILL.md": ".config/opencode/skill/sdd-analyzer/SKILL.md",
         # 脚本文件
         "src/sdd_loader.py": "src/sdd_loader.py",
         "src/batch_processor.py": "src/batch_processor.py",
         "src/analyze_sdd_structure.py": "src/analyze_sdd_structure.py",
+        # V2 新增脚本
+        "src/sdd_index_generator.py": "src/sdd_index_generator.py",
+        "src/sdd_grep.py": "src/sdd_grep.py",
         # 示例文件
         "examples/design_doc.md": "examples/design_doc.md",
         "examples/device_params.proto": "examples/device_params.proto",
@@ -76,8 +83,11 @@ INSTALL_CONFIG = {
         "templates/sdd_module_template.md": "templates/sdd_module_template.md",
         "templates/sdd_summary_template.md": "templates/sdd_summary_template.md",
         "templates/security_strategy.yaml": "templates/security_strategy.yaml",
+        # V2 新增模板
+        "templates/sdd-config.yaml": "templates/sdd-config.yaml",
         # 测试文件
         "tests/test_progressive_disclosure.py": "tests/test_progressive_disclosure.py",
+        "tests/test_e2e_sdd_v2.py": "tests/test_e2e_sdd_v2.py",
     },
     "dependencies": {
         "python_packages": [
@@ -1180,7 +1190,7 @@ def print_banner():
     """打印安装横幅"""
     banner = """
 ╔═══════════════════════════════════════════════════════════════╗
-║          SDD渐进式披露框架安装程序 v1.0                     ║
+║          SDD渐进式披露框架安装程序 v2.0                     ║
 ║          Progressive Disclosure Framework Installer           ║
 ╚═══════════════════════════════════════════════════════════════╝
     """
