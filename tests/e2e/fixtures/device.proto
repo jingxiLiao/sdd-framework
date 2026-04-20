@@ -1,0 +1,9 @@
+syntax = "proto3";
+
+package device;
+
+message Motor {
+  string name = 1;
+  int32 max_speed = 2;
+  bool enabled = 3;
+}

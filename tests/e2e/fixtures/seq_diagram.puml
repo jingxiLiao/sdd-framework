@@ -1,0 +1,15 @@
+@startuml
+actor User
+participant API
+participant Cache
+database DB
+
+User -> API: load_table("Motor")
+API -> Cache: get("Motor")
+alt miss
+  Cache -> DB: read
+  DB --> Cache: data
+  Cache --> API: data
+end
+API --> User: Message
+@enduml
