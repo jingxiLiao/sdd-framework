@@ -67,4 +67,22 @@ methods:
 - AC-1: 合法 YAML + modules 非空
 - AC-2: 无匹配逻辑残留
 
-(End of file - total 58 lines)
+## 增强功能: 支持基于design_doc引用的proto筛选
+
+### 配置选项
+
+```yaml
+# strategy.yaml新增配置
+proto_filtering:
+  enabled: true  # 是否启用proto筛选
+  design_doc_path: "./design_doc.md"  # design_doc路径
+  filter_mode: "strict"  # strict: 只处理referenced; loose: 处理所有但标记
+```
+
+### 带筛选的生成流程
+
+1. 读取proto_output.yaml（含referenced标记）
+2. 如果proto_filtering.enabled=true:
+   - 筛选entities: 只保留referenced=true的实体
+   - 更新metadata: 反映筛选结果
+3. 复制筛选后的内容到interface_output.yaml

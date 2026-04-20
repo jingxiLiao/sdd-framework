@@ -43,3 +43,6 @@ Thumbs.db
 
 # Cache
 .sdd_cache/
+
+# Git worktrees
+.worktrees/

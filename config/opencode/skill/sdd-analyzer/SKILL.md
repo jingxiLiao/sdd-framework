@@ -54,6 +54,24 @@ task(
 - `intermediate-contracts.yaml` — 格式契约
 - `design_doc.md` + `seq_diagram.puml` + `*.proto`
 
+### 增强功能
+
+#### Proto筛选机制
+在Step 1中，如果启用proto_filtering，调用增强的proto_parser.py标记引用
+
+#### Domain-knowledge自动生成
+在Step 1中，如果启用domain_knowledge_auto，生成domain-knowledge.md
+
+### 更新流程
+
+```
+Step 1: 解析输入
+  ├─ 读取design_doc.md、seq_diagram.puml、*.proto
+  ├─ [可选] 执行proto引用检测
+  ├─ [可选] 自动生成domain-knowledge.md
+  └─ 生成parsed_artifacts.yaml和strategy.yaml
+```
+
 输出：
 - `parsed_artifacts.yaml` — 解析产物
 - `strategy.yaml` — 策略配置
