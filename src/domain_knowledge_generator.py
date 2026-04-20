@@ -6,6 +6,7 @@
 """
 
 import yaml
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 
@@ -14,6 +15,9 @@ try:
 except ImportError:
     # 在测试环境中可能需要直接导入
     from domain_knowledge_extractor import DomainKnowledgeExtractor
+
+# 创建模块级别的logger
+logger = logging.getLogger(__name__)
 
 
 class DomainKnowledgeGenerator:
@@ -53,8 +57,12 @@ class DomainKnowledgeGenerator:
                 if config_file.exists():
                     with open(config_file, 'r', encoding='utf-8') as f:
                         user_config = yaml.safe_load(f) or {}
+            except yaml.YAMLError as e:
+                logger.warning(f"配置文件YAML格式错误：{e}")
+            except (FileNotFoundError, PermissionError) as e:
+                logger.warning(f"无法访问配置文件：{e}")
             except Exception as e:
-                print(f"警告：加载配置文件时出错：{e}")
+                logger.warning(f"加载配置文件时发生未预期错误：{e}")
         
         # 4. 调用_generate_markdown生成markdown内容
         markdown = self._generate_markdown(

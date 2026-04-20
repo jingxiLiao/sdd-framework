@@ -7,8 +7,12 @@
 
 import re
 import yaml
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Any
+
+# 创建模块级别的logger
+logger = logging.getLogger(__name__)
 
 
 class DomainKnowledgeExtractor:
@@ -20,8 +24,60 @@ class DomainKnowledgeExtractor:
         
         Args:
             project_root: 项目根目录路径
+            
+        Raises:
+            ValueError: 如果项目根目录无效或不安全
         """
-        self.project_root = Path(project_root)
+        self.project_root = Path(project_root).resolve()
+        
+        # 验证项目根目录
+        self._validate_project_root()
+        
+    def _validate_project_root(self) -> None:
+        """验证项目根目录是否有效和安全"""
+        # 检查是否存在
+        if not self.project_root.exists():
+            raise ValueError(f"项目根目录不存在: {self.project_root}")
+        
+        # 检查是否为目录
+        if not self.project_root.is_dir():
+            raise ValueError(f"项目根目录不是目录: {self.project_root}")
+        
+        # 防止路径遍历攻击
+        if ".." in str(self.project_root):
+            raise ValueError(f"项目根目录包含父目录引用: {self.project_root}")
+        
+        # 可选：添加更多安全检查
+        # 例如，确保不在系统关键目录中
+        
+    def _is_safe_path(self, path: Path) -> bool:
+        """
+        检查路径是否安全（在项目根目录内）
+        
+        Args:
+            path: 要检查的路径
+            
+        Returns:
+            如果路径在项目根目录内则返回True，否则返回False
+        """
+        try:
+            # 解析为绝对路径
+            resolved_path = path.resolve()
+            
+            # 检查路径是否在项目根目录内
+            # 使用is_relative_to方法（Python 3.9+）
+            if hasattr(resolved_path, 'is_relative_to'):
+                return resolved_path.is_relative_to(self.project_root)
+            else:
+                # 兼容Python 3.8及以下版本
+                try:
+                    resolved_path.relative_to(self.project_root)
+                    return True
+                except ValueError:
+                    return False
+        except Exception:
+            # 如果路径解析失败，认为不安全
+            return False
         
     def extract_tech_stack(self) -> Dict[str, Any]:
         """
@@ -135,7 +191,7 @@ class DomainKnowledgeExtractor:
                     })
                     
         except Exception as e:
-            print(f"警告：解析AGENT.md文件时出错：{e}")
+            logger.warning(f"解析AGENT.md文件时出错：{e}")
     
     def _parse_requirements_txt(self, requirements_file: Path) -> List[Dict[str, str]]:
         """
@@ -210,7 +266,7 @@ class DomainKnowledgeExtractor:
                     })
                     
         except Exception as e:
-            print(f"警告：解析requirements.txt文件时出错：{e}")
+            logger.warning(f"解析requirements.txt文件时出错：{e}")
         
         return libraries
     
@@ -255,7 +311,7 @@ class DomainKnowledgeExtractor:
                             })
             
         except Exception as e:
-            print(f"警告：解析package.json文件时出错：{e}")
+            logger.warning(f"解析package.json文件时出错：{e}")
     
     def extract_directory_structure(self, max_depth: int = 3) -> Dict[str, Any]:
         """
@@ -276,43 +332,61 @@ class DomainKnowledgeExtractor:
             if current_depth > max_depth:
                 return []
             
+            # 检查目录路径是否安全
+            if not self._is_safe_path(dir_path):
+                logger.warning(f"跳过不安全目录 {dir_path}")
+                return []
+            
             dir_items = []
             
             try:
                 for item in dir_path.iterdir():
+                    # 检查项目路径是否安全
+                    if not self._is_safe_path(item):
+                        logger.warning(f"跳过不安全路径 {item}")
+                        continue
+                    
                     # 跳过隐藏文件和目录
                     if item.name.startswith("."):
                         continue
                     
-                    # 跳过常见的虚拟环境目录
+                    # 跳过常见虚拟环境目录
                     if item.name in ["__pycache__", "node_modules", ".venv", "venv", "env", ".env"]:
                         continue
                     
-                    if item.is_dir():
-                        # 分类目录类型
-                        dir_type = self._classify_directory(item)
+                    try:
+                        # 获取相对路径（安全，因为我们已经检查了_is_safe_path）
+                        relative_path = item.relative_to(self.project_root)
                         
-                        dir_info = {
-                            "name": item.name,
-                            "type": dir_type,
-                            "path": str(item.relative_to(self.project_root)),
-                            "is_directory": True,
-                            "children": scan_directory(item, current_depth + 1)
-                        }
-                        dir_items.append(dir_info)
-                    else:
-                        # 文件信息
-                        file_info = {
-                            "name": item.name,
-                            "type": "file",
-                            "path": str(item.relative_to(self.project_root)),
-                            "is_directory": False,
-                            "size": item.stat().st_size if item.exists() else 0
-                        }
-                        dir_items.append(file_info)
+                        if item.is_dir():
+                            # 分类目录类型
+                            dir_type = self._classify_directory(item)
+                            
+                            dir_info = {
+                                "name": item.name,
+                                "type": dir_type,
+                                "path": str(relative_path),
+                                "is_directory": True,
+                                "children": scan_directory(item, current_depth + 1)
+                            }
+                            dir_items.append(dir_info)
+                        else:
+                            # 文件信息
+                            file_info = {
+                                "name": item.name,
+                                "type": "file",
+                                "path": str(relative_path),
+                                "is_directory": False,
+                                "size": item.stat().st_size if item.exists() else 0
+                            }
+                            dir_items.append(file_info)
+                    except ValueError as e:
+                        # 相对路径转换失败（理论上不应该发生，因为我们已经检查了_is_safe_path）
+                        logger.warning(f"无法获取相对路径 {item}: {e}")
+                        continue
                         
             except (PermissionError, OSError) as e:
-                print(f"警告：无法访问目录 {dir_path}: {e}")
+                logger.warning(f"无法访问目录 {dir_path}: {e}")
             
             return dir_items
         
@@ -507,7 +581,7 @@ class DomainKnowledgeExtractor:
                         })
                         
             except (UnicodeDecodeError, PermissionError, OSError) as e:
-                print(f"警告：无法读取文件 {python_file}: {e}")
+                logger.warning(f"无法读取文件 {python_file}: {e}")
                 continue
         
         return constants
@@ -539,7 +613,7 @@ class DomainKnowledgeExtractor:
                 if item.is_dir():
                     src_subdirs.append(item.name.lower())
         except (PermissionError, OSError) as e:
-            print(f"警告：无法扫描src目录: {e}")
+            logger.warning(f"无法扫描src目录: {e}")
             return patterns
         
         # 定义分层架构的典型层
