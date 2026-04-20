@@ -157,3 +157,18 @@ layers:
       estimated_lines: 800
       sections: ["all_full"]
   default_mode: "legacy"  # 向后兼容默认值
+
+# 新增功能配置
+features:
+  proto_filtering:
+    enabled: true
+    design_doc_path: "./design_doc.md"
+    
+  domain_knowledge_auto:
+    enabled: true
+    config_path: "./domain-knowledge-config.yaml"
+    extract_sources:
+      - agent_md: true
+      - dependency_files: true
+      - code_analysis: true
+      - directory_structure: true

@@ -275,3 +275,13 @@ Score ≥ 70 → PASS；< 70 → NEEDS_REVISION。
 | 子代理失败 | 透传错误，PARTIAL 继续或 BLOCK 阻断 |
 | 分层输出行数超限 | WARN: "层 {层名} 行数 {实际} 超出预期范围 {预期}±20%" |
 | 自检 < 70% | BLOCK + 列出失败项 |
+
+## 新增配置选项
+
+### Proto筛选机制
+- `proto_filtering.enabled`: true/false - 启用proto引用检测
+- `proto_filtering.design_doc_path`: 路径 - 设计文档路径，用于检测proto引用
+
+### Domain-knowledge自动生成
+- `domain_knowledge_auto.enabled`: true/false - 启用domain-knowledge自动生成
+- `domain_knowledge_auto.config_path`: 路径 - domain-knowledge配置路径
