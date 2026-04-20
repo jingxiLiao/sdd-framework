@@ -1,0 +1,34 @@
+# sdd-config.yaml - 配置模板
+config:
+  version: "1.0"
+
+# 输入源配置（支持灵活路径）
+sources:
+  # 配置的顺序 = 优先级（前面优先）
+  pb2:
+    - path: "./pb2"
+  proto:
+    - path: "./proto"
+  design_doc:
+    - path: "./design_doc.md"
+  seq_diagram:
+    - path: "./seq_diagram.puml"
+  domain_knowledge:
+    - path: "./domain-knowledge.md"
+
+# 解析开关
+parse:
+  seq_diagram: false
+  proto_references: false
+  domain_knowledge: true
+
+# Context Budget（per phase）
+context_budget:
+  brainstorming: 3000
+  writing_plans: 5000
+  execution: 8000
+
+# 缓存策略
+cache:
+  enabled: true
+  check_md5: true

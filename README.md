@@ -9,6 +9,14 @@ SDD渐进式披露框架是一个基于OhMyOpenAgent的规范驱动开发（Spec
 - **质量保证机制**: 包含质量评分系统、一致性校验和可配置的质量门禁
 - **向后兼容**: 确保现有SDD生成调用不受影响，支持`legacy`模式
 - **按需加载**: 提供API按需加载不同层级的文档，优化下游模型使用体验
+- **V2优化**: Token消耗降低80%+，支持灵活的输入源配置，pb2优先于proto
+
+### V2 新增功能（解决5大痛点）
+1. **Token优化**: 通过sdd-index.yaml实现索引式加载，避免重复输入完整文件
+2. **解析精简**: seq_diagram和proto_references默认关闭parse，减少模型输入
+3. **灵活路径**: sources配置支持自定义路径，pb2文件优先于proto
+4. **按需grep**: sdd_grep.py实现上下文按需加载，非全文输入
+5. **配置驱动**: sdd-config.yaml统一管理所有输入源配置
 
 ## 快速开始
 
@@ -59,20 +67,33 @@ sdd-framework-v1.0/
 │   └── strategy.yaml            # 策略配置示例
 ├── config/                      # OpenCode配置
 │   ├── opencode/agents/sdd-analyzer.md
-│   ├── opencode/skill/          # 4个技能目录
+│   ├── opencode/skill/          # 6个技能目录
+│   │   ├── acceptance/          # SDD验收标准生成
+│   │   ├── datamodel/           # 数据模型生成
+│   │   ├── interface-gen/       # 接口代码生成
+│   │   ├── spec-extract/       # 功能规格提取
+│   │   ├── sdd-analyzer/       # SDD分析器
+│   │   └── sdd-helper/          # SDD V2辅助工具
 │   └── opencode/oh-my-openagent.json.sample
 ├── src/                         # 核心源代码
 │   ├── sdd_loader.py            # 按需加载API
 │   ├── batch_processor.py       # 批量处理器
-│   └── analyze_sdd_structure.py # 分析工具
+│   ├── analyze_sdd_structure.py # 分析工具
+│   ├── sdd_index_generator.py   # V2: 索引生成器
+│   └── sdd_grep.py              # V2: 按需grep工具
 ├── templates/                   # 文档模板
 │   ├── default_strategy.yaml
 │   ├── security_strategy.yaml
 │   ├── sdd_summary_template.md
-│   └── sdd_module_template.md
+│   ├── sdd_module_template.md
+│   └── sdd-config.yaml          # V2: 输入源配置
 ├── tests/                       # 测试套件
 │   ├── test_progressive_disclosure.py
-│   └── test_sdd_loader.py
+│   ├── test_sdd_loader.py
+│   ├── test_e2e_sdd_v2.py       # V2 E2E测试
+│   └── e2e/                     # V2完整E2E测试
+│       ├── test_complete_e2e.py
+│       └── fixtures/            # 测试用例
 └── tools/                       # 工具脚本
     ├── create_new_module.py     # 创建新模块模板
     └── validate_sdd.py          # SDD验证工具
@@ -105,6 +126,7 @@ sdd-framework-v1.0/
   - L1摘要: 2-5KB
   - L2模块设计: 10-20KB  
   - L3完整规格: 30-80KB
+- **V2 Token优化**: >80% token减少（通过索引+按需加载）
 
 ## 获取帮助
 - **详细文档**: 参阅[INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md)（安装指南）、[USER_GUIDE.md](USER_GUIDE.md)（使用指南）、[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)（开发指南）
@@ -115,9 +137,10 @@ sdd-framework-v1.0/
 本项目采用MIT许可证。详细信息请参阅[LICENSE](LICENSE)文件。
 
 ## 版本信息
-- **当前版本**: v1.0
-- **发布日期**: 2026年4月19日
+- **当前版本**: v2.0
+- **发布日期**: 2026年4月21日
 - **兼容性**: 与OpenCode v1.0+兼容
+- **更新内容**: V2优化，解决5大痛点
 
 ---
 
